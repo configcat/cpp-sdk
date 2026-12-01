@@ -1,4 +1,6 @@
 #include <cmath>
+#include <charconv>
+#include <cstring>
 
 #include "utils.h"
 
@@ -7,12 +9,14 @@
 #include <hash-library/sha256.h>
 #endif // CONFIGCAT_EXTERNAL_SHA_ENABLED
 
-// https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Number/EPSILON
-#define JS_NUMBER_EPSILON 2.2204460492503130808472633361816e-16
-
 using namespace std;
 
 namespace configcat {
+
+const char* const kNaN = "NaN";
+const char* const kInfinity = "Infinity";
+const char* const kPositiveInfinity = "+Infinity";
+const char* const kNegativeInfinity = "-Infinity";
 
 std::optional<double> datetime_to_unixtimeseconds(const std::chrono::system_clock::time_point& tp) {
     long long millisecondsSinceEpoch = tp.time_since_epoch() / std::chrono::milliseconds(1);
@@ -34,63 +38,100 @@ std::optional<std::chrono::system_clock::time_point> datetime_from_unixtimesecon
     return chrono::system_clock::time_point{ durationSinceEpoch };
 }
 
-int getExponent(double abs) {
-    auto exp = log10(abs);
-    auto ceil = std::ceil(exp);
-    return (int)(std::abs(exp - ceil) < JS_NUMBER_EPSILON ? ceil : floor(exp));
-}
 
-int getSignificantDecimals(double number) {
-    if (!number) {
-        return 0;
+std::string number_to_canonical_string(double number) {
+    if (number == 0) {
+        return "0";
+    }
+    if (isnan(number)) {
+        return kNaN;
+    }
+    if (isinf(number)) {
+        return number > 0 ? kInfinity : kNegativeInfinity;
     }
 
-    number = std::abs(number);
-    auto exp = std::min(0, getExponent(number));
+    // Worst case
+    // - for the scientific form: 1 (sign) + 1 (integer part) + 1 (decimal point) + 16 (fractional part) + 1 ('e') + 1 (exponent sign) + 3 (exponent digits) = 24
+    // - for the result: 1 (sign) + 1 (integer part) + 1 (decimal point) + 5 (leading zeros) + 17 (significant digits) = 25
+    char buf[25], *const bufEnd = buf + sizeof(buf);
+    char* const digits = buf + 1; // leaves room for the sign
 
-    for (; exp > -17; --exp) {
-        auto pow10 = pow(10, exp);
-        auto fracr = round(number / pow10) * pow10;
-        if (abs(number - fracr) < number * 10.0 * JS_NUMBER_EPSILON) {
-            break;
+    // Format to string using std::to_chars (C++17), which yields the shortest digit sequence that round-trips.
+    const auto chars = std::to_chars(digits, bufEnd, std::abs(number), chars_format::scientific);
+    if (chars.ec != std::errc{} || chars.ptr <= digits || bufEnd < chars.ptr) return kNaN;
+ 
+    // Find the exponent.
+    const char* p = chars.ptr - 1;
+    while (*p != 'e') {
+        if (p-- <= digits) return kNaN;
+    }
+    const char* const fractionEnd = p;
+
+    if (++p >= chars.ptr) return kNaN;
+    const bool isNegative = *p == '-';
+    int exp = 0;
+    for (++p; p < chars.ptr; ++p) {
+        exp = exp * 10 + (*p - '0');
+    }
+    if (isNegative)
+        exp = -exp;
+
+    int length, n;
+    
+    if (exp < -6 || 21 <= exp) {
+        // Keep scientific notation but strip potential leading zeros from the exponent.
+
+        p = fractionEnd + 2;
+        const char *const expDigits = p, *last = chars.ptr - 1;
+        while (p < last && *p == '0') ++p;
+        n = chars.ptr - p;
+        memmove((void*)expDigits, p, n);
+        length = (int)(expDigits + n - digits);
+    } else {
+        // Reformat scientific notation to fixed-point.
+
+        // Remove decimal point (if any).
+        p = digits + 1;
+        int numDigits = 1; // number of significant digits
+        if (*p == '.') {
+            if (++p >= fractionEnd) return kNaN;
+            numDigits += (int)(fractionEnd - p);
+            memmove(digits + 1, p, numDigits - 1);
+        }
+
+        // Build the result.
+        const int scale = exp + 1;
+        if (numDigits <= scale) {
+            p = digits + numDigits, n = scale - numDigits;
+            if (p + n > bufEnd) return kNaN;
+            memset((void*)p, '0', n);
+            length = scale;
+        } else if (scale <= 0) {
+            p = digits + 2 - scale, n = numDigits;
+            if (p + n > bufEnd) return kNaN;
+            memmove((void*)p, digits, n);
+            digits[0] = '0',
+            digits[1] = '.';
+            p = digits + 2, n = -scale;
+            if (p + n > bufEnd) return kNaN;
+            memset((void*)p, '0', n);
+            length = numDigits + 2 - scale;
+        } else {
+            p = digits + scale + 1, n = numDigits - scale;
+            if (n < 0 || p + n > bufEnd) return kNaN;
+            memmove((void*)p, digits + scale, n);
+            digits[scale] = '.';
+            length = numDigits + 1;
         }
     }
 
-    return min(17, -exp);
-}
-
-std::string number_to_string(double number) {
-    if (isnan(number)) {
-        return "NaN";
-    }
-    else if (isinf(number)) {
-        return number > 0 ? "Infinity" : "-Infinity";
-    }
-    else if (!number) {
-        return "0";
+    char* start = digits;
+    if (number < 0) {
+        *--start = '-';
+        ++length;
     }
 
-    const auto abs = std::abs(number);
-    int exp;
-    if (1e-6 <= abs && abs < 1e21) {
-        exp = 0;
-    }
-    else {
-        exp = getExponent(abs);
-        number /= pow(10, exp);
-    }
-
-    // NOTE: sprintf can't really deal with 17 decimal places,
-    // e.g. sprintf(buf, "%.17f", 0.1) results in '0.10000000000000001'.
-    // So we need to manually calculate the actual number of significant decimals.
-    auto decimals = getSignificantDecimals(number);
-
-    auto str = string_format(string_format("%%.%df", decimals), number);
-    if (exp) {
-        str += (exp > 0 ? "e+" : "e") + string_format("%d", exp);
-    }
-
-    return str;
+    return string(start, length);
 }
 
 std::optional<double> number_from_string(const std::string& str) {
@@ -107,9 +148,9 @@ std::optional<double> number_from_string(const std::string& str) {
         strPtr = &strCopy;
     }
 
-    if (*strPtr == "NaN") return numeric_limits<double>::quiet_NaN();
-    else if (*strPtr == "Infinity" || *strPtr == "+Infinity") return numeric_limits<double>::infinity();
-    else if (*strPtr == "-Infinity") return -numeric_limits<double>::infinity();
+    if (*strPtr == kNaN) return numeric_limits<double>::quiet_NaN();
+    else if (*strPtr == kInfinity || *strPtr == kPositiveInfinity) return numeric_limits<double>::infinity();
+    else if (*strPtr == kNegativeInfinity) return -numeric_limits<double>::infinity();
 
     // Accept ',' as decimal separator.
     if (strPtr->find(',') != string::npos) {

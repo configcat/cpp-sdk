@@ -47,7 +47,7 @@ string Value::toString() const {
         } else if constexpr (is_same_v<T, int32_t>) {
             return string_format("%d", alt);
         } else if constexpr (is_same_v<T, double>) {
-            return number_to_string(alt);
+            return number_to_canonical_string(alt);
         } else {
             static_assert(always_false_v<T>, "Non-exhaustive visitor.");
         }

@@ -80,7 +80,7 @@ EvaluateLogBuilder& EvaluateLogBuilder::appendUserConditionNumber(const std::str
             return appendFormat("User.%s %s '%s' (%s UTC)",
                 comparisonAttribute.c_str(),
                 getUserComparatorText(comparator),
-                number_to_string(*comparisonValuePtr).c_str(),
+                number_to_canonical_string(*comparisonValuePtr).c_str(),
                 datetime_to_isostring(*tp).c_str());
         }
     }

@@ -66,52 +66,85 @@ TEST(UtilsTest, datetime_to_isostring_test) {
     ASSERT_EQ(string("1970-01-01T00:00:00.000Z"), s);
 }
 
-class datetime_to_isostring_testsuite : public ::testing::TestWithParam<std::tuple<double, std::string>> {
+class number_to_canonical_string_testsuite : public ::testing::TestWithParam<std::tuple<double, std::string>> {
 };
 
-TEST_P(datetime_to_isostring_testsuite, numberToStringTest) {
+TEST_P(number_to_canonical_string_testsuite, numberToCanonicalStringTest) {
     auto [input, expectedOutput] = GetParam();
-    auto actualOutput = number_to_string(input);
+    auto actualOutput = number_to_canonical_string(input);
 
     ASSERT_EQ(expectedOutput, actualOutput);
 }
 
 INSTANTIATE_TEST_SUITE_P(
     UtilsTest,
-    datetime_to_isostring_testsuite,
+    number_to_canonical_string_testsuite,
     ::testing::Values(
-        std::make_tuple(NAN, "NaN"),
-        std::make_tuple(INFINITY, "Infinity"),
-        std::make_tuple(-INFINITY, "-Infinity"),
-        std::make_tuple(0, "0"),
-        std::make_tuple(1, "1"),
-        std::make_tuple(-1, "-1"),
-        std::make_tuple(0.1, "0.1"),
+        // Zero values
+        std::make_tuple(0.0, "0"), // verifies that positive zero is handled consistently
+        std::make_tuple(-0.0, "0"), // verifies the sign handling of negative zero (formatted to "-0" by .NET"s built-in conversion)
+        // Regular decimals
+        std::make_tuple(1.0, "1"),
+        std::make_tuple(-1.0, "-1"),
+        std::make_tuple(0.1, "0.1"), // verifies the typical non-binary-exact decimal
         std::make_tuple(-0.1, "-0.1"),
-        std::make_tuple(1e-6, "0.000001"),
-        std::make_tuple(-1e-6, "-0.000001"),
-        std::make_tuple(0.99e-6, "9.9e-7"),
-        std::make_tuple(-0.99e-6, "-9.9e-7"),
-        std::make_tuple(0.99e21, "990000000000000000000"),
-        std::make_tuple(-0.99e21, "-990000000000000000000"),
+        std::make_tuple(0.1 + 0.2, "0.30000000000000004"),
+        std::make_tuple(1.5, "1.5"), // verifies simple decimal with a fractional part
+        std::make_tuple(3.141592653589793, "3.141592653589793"), // verifies a high-precision constant
+        std::make_tuple(0.3000000000000009, "0.3000000000000009"),
+        std::make_tuple(0.87090686143883822, "0.8709068614388382"),
+        std::make_tuple(0.87090686143883822, "0.8709068614388382"),
+        // Integers / large numbers
+        std::make_tuple(1e15, "1000000000000000"), // verifies the boundary near the fixed-point / scientific notation switch
+        std::make_tuple(1.0e+100, "1e+100"),
+        // Small numbers
+        std::make_tuple(2.2250738585072014e-308, "2.2250738585072014e-308"), // smallest positive normal double
+        std::make_tuple(5e-324, "5e-324"), // smallest positive subnormal double
+        std::make_tuple(-1.4681480238887838e-6, "-0.0000014681480238887838"), // produces the longest string possible
+        // Scientific-notation boundaries
+        std::make_tuple(0.999999999999999e-6, "9.99999999999999e-7"),
+        std::make_tuple(-0.999999999999999e-6, "-9.99999999999999e-7"),
+        std::make_tuple(0.9999999999999999e-6, "0.000001"),
+        std::make_tuple(-0.9999999999999999e-6, "-0.000001"),
+        std::make_tuple(0.9999999999999999e21, "999999999999999900000"),
+        std::make_tuple(-0.9999999999999999e21, "-999999999999999900000"),
         std::make_tuple(1e21, "1e+21"),
         std::make_tuple(-1e21, "-1e+21"),
+        std::make_tuple(123456789012345680000.0, "123456789012345680000"),
+        std::make_tuple(1e-7, "1e-7"),
+        std::make_tuple(-1.5e-7, "-1.5e-7"),
+        std::make_tuple(-0.000001, "-0.000001"),
+        std::make_tuple(1.2345e25, "1.2345e+25"),
+        std::make_tuple(100.0, "100"),
+        std::make_tuple(0.99999999999999999e21, "1e+21"),
+        std::make_tuple(-0.99999999999999999e21, "-1e+21"),
+        // Rounding edge cases
         std::make_tuple(1.000000000000000056e-01, "0.1"),
-        std::make_tuple(1.199999999999999956e+00, "1.2"),
-        std::make_tuple(1.229999999999999982e+00, "1.23"),
-        std::make_tuple(1.233999999999999986e+00, "1.234"),
-        std::make_tuple(1.234499999999999931e+00, "1.2345"),
-        std::make_tuple(1.002000000000000028e+02, "100.2"),
-        std::make_tuple(1.030000000000000000e+05, "103000"),
-        std::make_tuple(1.003001000000000005e+02, "100.3001"),
         std::make_tuple(-1.000000000000000056e-01, "-0.1"),
+        std::make_tuple(1.199999999999999956e+00, "1.2"),
         std::make_tuple(-1.199999999999999956e+00, "-1.2"),
+        std::make_tuple(1.229999999999999982e+00, "1.23"),
         std::make_tuple(-1.229999999999999982e+00, "-1.23"),
+        std::make_tuple(1.233999999999999986e+00, "1.234"),
         std::make_tuple(-1.233999999999999986e+00, "-1.234"),
+        std::make_tuple(1.234499999999999931e+00, "1.2345"),
         std::make_tuple(-1.234499999999999931e+00, "-1.2345"),
+        std::make_tuple(1.002000000000000028e+02, "100.2"),
         std::make_tuple(-1.002000000000000028e+02, "-100.2"),
+        std::make_tuple(1.030000000000000000e+05, "103000"),
         std::make_tuple(-1.030000000000000000e+05, "-103000"),
-        std::make_tuple(-1.003001000000000005e+02, "-100.3001")
+        std::make_tuple(1.003001000000000005e+02, "100.3001"),
+        std::make_tuple(-1.003001000000000005e+02, "-100.3001"),
+        // Extremes
+        std::make_tuple(1.7976931348623157e+308, "1.7976931348623157e+308"), // maximum finite value
+        std::make_tuple(-1.7976931348623157e+308, "-1.7976931348623157e+308"), // negative maximum finite value
+        // Round-trip sensitive values
+        std::make_tuple(0.6822871999174, "0.6822871999174"), // classic .NET Framework "R" bug value
+        std::make_tuple(2.9802322387695312e-8, "2.9802322387695312e-8"), // 2^-25, .NET 9, early .NET 10 regression value
+        // Special values
+        std::make_tuple(NAN, "NaN"),
+        std::make_tuple(INFINITY, "Infinity"),
+        std::make_tuple(-INFINITY, "-Infinity")
     ));
 
 class number_from_string_testsuite : public ::testing::TestWithParam<std::tuple<std::string, std::optional<double>>> {
