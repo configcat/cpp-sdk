@@ -78,8 +78,6 @@ ConfigCatClient::closeAll();
 ```
 
 ## Getting user-specific setting values with targeting
-Using this feature, you will be able to get different setting values for different users in your application by passing a `User Object` to the `getValue()` function.
-
 This feature allows you to get different setting values for different users in your application by passing a [User Object](https://configcat.com/docs/targeting/user-object/) to the `getValue()` function.
 
 Read more about targeting [here](https://configcat.com/docs/advanced/targeting/).
@@ -105,7 +103,7 @@ if (isMyAwesomeFeatureEnabled) {
 
 The ConfigCat SDK supports 3 different polling strategies to fetch feature flags and settings from the ConfigCat CDN. Once the latest data is downloaded, it is stored in the cache, then the SDK uses the cached data to evaluate feature flags and settings. Read more about polling modes and how to use them at [ConfigCat Docs](https://configcat.com/docs/sdk-reference/cpp/#polling-modes).
 
-## External Libraries
+## External libraries
 ConfigCat C++ SDK uses these wonderful libraries: [hash-library](https://create.stephan-brumme.com/hash-library), [libcurl](https://curl.se/libcurl), [nlohmann-json](https://github.com/nlohmann/json), [z4kn4fein-semver](https://github.com/z4kn4fein/cpp-semver).
 
 ## Need help?
