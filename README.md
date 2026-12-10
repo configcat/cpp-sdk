@@ -77,10 +77,12 @@ if (isMyAwesomeFeatureEnabled) {
 ConfigCatClient::closeAll();
 ```
 
-## Getting user-specific setting values with Targeting
+## Getting user-specific setting values with targeting
 Using this feature, you will be able to get different setting values for different users in your application by passing a `User Object` to the `getValue()` function.
 
-Read more about Targeting [here](https://configcat.com/docs/advanced/targeting/).
+This feature allows you to get different setting values for different users in your application by passing a [User Object](https://configcat.com/docs/targeting/user-object/) to the `getValue()` function.
+
+Read more about targeting [here](https://configcat.com/docs/advanced/targeting/).
 
 ## User Object
 Percentage and targeted rollouts are calculated by the user object passed to the configuration requests.
@@ -99,7 +101,7 @@ if (isMyAwesomeFeatureEnabled) {
 ## Sample/demo apps
 * [Sample Console app](https://github.com/ConfigCat/cpp-sdk/tree/main/samples/)
 
-## Polling Modes
+## Polling modes
 
 The ConfigCat SDK supports 3 different polling strategies to fetch feature flags and settings from the ConfigCat CDN. Once the latest data is downloaded, it is stored in the cache, then the SDK uses the cached data to evaluate feature flags and settings. Read more about polling modes and how to use them at [ConfigCat Docs](https://configcat.com/docs/sdk-reference/cpp/#polling-modes).
 
@@ -113,7 +115,7 @@ If you want to prevent your users from accessing your SDK Key and the contents o
 
 Also, we suggest using [confidential text comparators](https://configcat.com/docs/targeting/targeting-rule/user-condition/#confidential-text-comparators) in the targeting rules of the feature flags and settings that are used in frontend/mobile SDKs.
 
-## Support
+## Need help?
 If you need help using this SDK, feel free to contact the ConfigCat Staff at [https://configcat.com](https://configcat.com). We're happy to help.
 
 ## Contributing
@@ -124,7 +126,7 @@ ConfigCat is a feature flag and configuration management service that lets you s
 
 ConfigCat is a <a href="https://configcat.com" target="_blank">hosted feature flag service</a>. Manage feature toggles across frontend, backend, mobile, desktop apps. <a href="https://configcat.com/launchdarkly-vs-configcat" target="_blank">Alternative to LaunchDarkly</a>. Management app + feature flag SDKs.
 
-- [Official ConfigCat SDKs for other platforms](https://github.com/configcat)
+- [Official ConfigCat SDKs for other platforms](https://github.com/configcat#-official-open-source-sdks)
 - [Documentation](https://configcat.com/docs)
 - [Blog](https://configcat.com/blog)
 
