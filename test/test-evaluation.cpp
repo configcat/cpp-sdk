@@ -196,8 +196,8 @@ TEST_F(EvaluationTest, UserObjectAttributeValueConversionTextComparisons) {
     auto expectedLog = string_format("WARNING [3005] Evaluation of condition (User.%s EQUALS '%s') for setting '%s' may not produce the expected"
         " result (the User.%s attribute is not a string value, thus it was automatically converted to the "
         "string value '%s'). Please make sure that using a non-string value was intended.\n",
-        customAttributeName.c_str(), number_to_string(customAttributeValue).c_str(),
-        key.c_str(), customAttributeName.c_str(), number_to_string(customAttributeValue).c_str());
+        customAttributeName.c_str(), number_to_canonical_string(customAttributeValue).c_str(),
+        key.c_str(), customAttributeName.c_str(), number_to_canonical_string(customAttributeValue).c_str());
     EXPECT_EQ(expectedLog, testLogger->text);
 
     ConfigCatClient::closeAll();

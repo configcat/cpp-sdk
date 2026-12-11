@@ -124,7 +124,9 @@ inline typename Type::const_iterator find_caseinsensitive(const Type& map, const
     });
 }
 
-std::string number_to_string(double number);
+// Converts the `double` value to the canonical, cross-platform string representation specified for
+// automatic conversions in feature flag evaluation (namely, the format defined by JavaScript's `Number.prototype.toString()`).
+std::string number_to_canonical_string(double number);
 
 std::optional<double> number_from_string(const std::string& str);
 

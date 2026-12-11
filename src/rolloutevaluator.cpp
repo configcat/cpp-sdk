@@ -934,10 +934,10 @@ std::string RolloutEvaluator::userAttributeValueToString(const ConfigCatUser::At
         if constexpr (is_same_v<T, string>) {
             return alt;
         } else if constexpr (is_same_v<T, double>) {
-            return number_to_string(alt);
+            return number_to_canonical_string(alt);
         } else if constexpr (is_same_v<T, date_time_t>) {
             const auto unixTimeSeconds = datetime_to_unixtimeseconds(alt);
-            return number_to_string(unixTimeSeconds ? *unixTimeSeconds : NAN);
+            return number_to_canonical_string(unixTimeSeconds ? *unixTimeSeconds : NAN);
         } else if constexpr (is_same_v<T, vector<string>>) {
             nlohmann::json j = alt;
             return j.dump();
